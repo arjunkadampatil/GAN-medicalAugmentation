@@ -1,17 +1,78 @@
-# Runs the test suite on every push and pull request (same idea as the CPS project's CI).
-name: tests
+name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, revamp]
   pull_request:
+permissions:
+  contents: read
 jobs:
-  pytest:
+  python:
+    name: Python (ruff, pytest + coverage)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4                     # get the code
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"                      # same Python as the team's tested environment
-          cache: pip                                  # reuse downloaded packages between runs
-      - run: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu   # CPU-only PyTorch wheels (much smaller)
-      - run: python -m pytest -q tests                # dataset/leakage tests (#1, download MedMNIST) + pipeline shape/determinism tests
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: ruff check .
+      - run: python -m pytest -q --cov=ganaug --cov-report=term   # dataset/leakage tests download MedMNIST
+
+  web:
+    name: Web demo (lint, unit tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  web-e2e:
+    name: Web demo Playwright smoke test (production build, Chrome)
+    needs: web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chrome
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: web/playwright-report
+
+  gradio-e2e:
+    name: Gradio app smoke test (Chrome)
+    needs: python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt playwright --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Download demo weights (GitHub release)
+        run: gh release download demo-weights-v1 -p checkpoints.zip && unzip -o checkpoints.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python -m pytest -q e2e
