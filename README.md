@@ -1,6 +1,18 @@
 # Does Synthetic Data Help? GAN Augmentation for Small Medical Datasets
 
-**Team 33 · Project P33 · Deep Learning, Sitare University**
+[![Live demo](https://img.shields.io/badge/demo-live%20on%20Vercel-4F46E5?logo=vercel&logoColor=white)](https://gan-medical-augmentation.vercel.app)
+[![CI](https://github.com/arjunkadampatil/GAN-medicalAugmentation/actions/workflows/ci.yml/badge.svg)](https://github.com/arjunkadampatil/GAN-medicalAugmentation/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.12-06B6D4?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?logo=pytorch&logoColor=white)
+![ONNX Runtime Web](https://img.shields.io/badge/ONNX%20Runtime-Web%20(WASM)-06B6D4)
+![React](https://img.shields.io/badge/React-19-4F46E5?logo=react&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-334155)](LICENSE)
+
+> A class-conditional DCGAN makes extra training images for two small medical datasets; an honest, multi-seed
+> study shows **GAN images did not raise macro F1, while +200% GAN data gave the best AUC**.
+
+**Team 33 · Project P33 · Deep Learning, Sitare University** ·
+**[Try the live demo](https://gan-medical-augmentation.vercel.app)**: the GAN and both classifiers run in your browser
 
 Medical imaging datasets are small and imbalanced. We train a **class-conditional DCGAN** on the real
 training images of [MedMNIST v2](https://medmnist.com/), add 0 / 50 / 100 / 200 % synthetic images to the
@@ -48,17 +60,98 @@ Detailed dataset notes (statistics, leakage safeguards, loader usage) from Issue
 
 ## Interactive demo
 
-```bash
-python app.py        # http://127.0.0.1:7860
-```
+**[Open the live demo](https://gan-medical-augmentation.vercel.app)** — a static site: the trained models run in your
+browser with ONNX Runtime Web (WebAssembly), so there is no server and no cold start, and no image leaves your device.
+
+<p align="center"><img src="docs/screenshots/web-generate.png" width="95%" alt="Web demo: header with key results and the Generate tab showing 16 synthetic breast ultrasound images"></p>
 
 | Tab | What you can do |
 |---|---|
-| 🧬 Generate | Draw synthetic scans of a chosen class from the early or final generator; play a latent-space walk |
-| 🎯 Spot the Fake | A real scan vs a GAN scan — guess which is real, with a running score |
-| 🔬 Classify | Same real test image through Model A (real only) and Model B (real + 100 % GAN) side by side |
-| 📊 Results | Headline cards, the full results table and all figures |
-| 🧭 How it works | The six pipeline steps at a glance |
+| Generate | Pick dataset, class, generator checkpoint (early or final) and seed; the generator draws a grid of new scans |
+| Spot the Fake | A real training scan vs a GAN scan of the same class: guess which is real, with a running score |
+| Classify | A real test image (or your upload) through Model A (real only) and Model B (real + 100 % GAN), side by side, with probabilities |
+| Results | Every setting's accuracy / macro F1 / AUC (mean ± std over seeds), FID, and all figures |
+| How it works | The pipeline as a diagram, plus the model sizes |
+
+<p align="center">
+  <img src="docs/screenshots/web-spot-the-fake.png" width="49%" alt="Spot the Fake tab: a real and a GAN image side by side with a score">
+  <img src="docs/screenshots/web-classify.png" width="49%" alt="Classify tab: two models' class probabilities for the same test image">
+</p>
+<p align="center">
+  <img src="docs/screenshots/web-dark-results.png" width="62%" alt="Dark mode with the key results table">
+  <img src="docs/screenshots/web-mobile.png" width="22%" alt="The Generate tab on a 360 px wide phone screen">
+</p>
+
+### How the web demo works
+
+| | |
+|---|---|
+| Models | 4 generators (early + final, both datasets) and 4 classifiers exported to ONNX (opset 17, float32) by [`ganaug/export_web.py`](ganaug/export_web.py); [`tests/test_onnx.py`](tests/test_onnx.py) checks every output against PyTorch within 1e-4 |
+| Loading | Initial page: about 80 KB of JavaScript (gzip) plus fonts. The WebAssembly runtime (about 3.9 MB gzip) and each model (generator 10.4 MB, classifier 1.2 MB) load only when a tab first needs them, then stay cached |
+| Data | Real images ship as two small sprite sheets per dataset (`web/public/samples/`, 240 KB in total); figures as WebP |
+| Noise | A seeded PRNG + Box–Muller in the browser, so the same seed gives the same images (they differ from the PyTorch app's images, which use torch's RNG) |
+| Lighthouse | Production build: mobile 98 / 100 / 100 / 100, desktop 100 / 100 / 100 / 100 (performance / accessibility / best practices / SEO) |
+
+```bash
+cd web
+npm ci
+npm run dev                        # http://localhost:5173
+npm run build && npm run preview   # production build on http://localhost:4174
+```
+
+To refresh the exported models, sprites, figures and `web/src/data/demo.json` after retraining:
+`python -m ganaug.export_web`.
+
+### Local Gradio app
+
+[`app.py`](app.py) is the same demo in Python (Gradio), for local use. It runs the PyTorch checkpoints directly and
+adds a latent-space walk.
+
+```bash
+pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+python app.py                      # http://127.0.0.1:7860; downloads the demo weights (about 43 MB) on first start
+```
+
+The weights come from the [`demo-weights-v1` release](https://github.com/arjunkadampatil/GAN-medicalAugmentation/releases/tag/demo-weights-v1)
+(`checkpoints.zip`: both generators per dataset plus the two demo classifiers). To rebuild them yourself, train the
+generators (see [Reproduce](#reproduce)) and run `python -m ganaug.demo_build`, or run
+[`notebooks/train_for_demo.ipynb`](notebooks/train_for_demo.ipynb) in Colab and unzip the downloaded `checkpoints.zip`
+in the repository root. `demo_assets/` holds the real MedMNIST test images and a small training sample, so neither demo
+downloads the dataset.
+
+| Demo classifier (seed 0, real test set) | BreastMNIST F1 / AUC | PneumoniaMNIST F1 / AUC |
+|---|---|---|
+| Model A · real only | 0.809 / 0.923 | 0.886 / 0.975 |
+| Model B · real + 100 % GAN | 0.595 / 0.910 | 0.853 / 0.978 |
+
+These are single runs. Model B on BreastMNIST happens to be a weak seed; over 5 seeds the +100 % setting averages
+F1 0.758 ± 0.080 (see Key results), the largest seed-to-seed spread of any setting.
+
+### Architecture
+
+```mermaid
+flowchart LR
+  subgraph Study["Offline study (ganaug/, PyTorch, CPU)"]
+    D[(MedMNIST v2<br/>train / val / test)] -->|train split| G[Conditional DCGAN<br/>train_gan.py]
+    G --> GE[G_early] & GF[G_final]
+    GE & GF --> FID[FID / KID +<br/>memorisation check]
+    GE & GF --> AUG[augment.py<br/>+50/100/200% or balance]
+    D -->|train split| AUG
+    AUG --> CLF[CNN × seeds<br/>classifier.py]
+    D -->|val: model selection| CLF
+    CLF -->|real test split only| RES[results/<br/>tables + figures]
+  end
+  GE & GF --> DB[demo_build.py<br/>demo classifiers]
+  DB --> EX[export_web.py<br/>ONNX opset 17]
+  RES --> EX
+  subgraph Web["Web demo (web/, static on Vercel)"]
+    UI[React + Tailwind] --> ORT[ONNX Runtime Web<br/>WebAssembly]
+    ORT --> M[(models/*.onnx<br/>lazy-loaded)]
+    UI --> S[(sample sprites,<br/>figures, demo.json)]
+  end
+  EX --> M & S
+  DB --> GR[app.py · Gradio<br/>local only]
+```
 
 ## Pipeline
 
@@ -93,6 +186,8 @@ images and are identical in every experiment (enforced in `ganaug/augment.py`, c
 | `ganaug/fid.py` | FID / KID of generated images (torch-fidelity) | #6 |
 | `ganaug/experiments.py`, `ganaug/report.py` | All settings × seeds, comparison tables and figures | #7 |
 | `run_all.sh`, `tests/test_pipeline.py`, `app.py`, `.github/` | End-to-end run, pipeline tests, demo web app, CI | #8 |
+| `ganaug/demo.py`, `ganaug/demo_build.py`, `demo_assets/`, `tests/test_demo.py`, `e2e/` | Gradio demo helpers, demo weights/assets builder, helper tests, browser smoke test | revamp |
+| `ganaug/export_web.py`, `tests/test_onnx.py`, `web/` | ONNX export (checked against PyTorch) and the static in-browser web demo | revamp |
 | `report/` | LaTeX source (ELCVIA template), figures and the final PDF | #9 |
 | `results/` | Every number and figure used in the report | |
 
@@ -105,8 +200,25 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python verify_installation.py      # checks the installed packages
-pytest -q                          # 43 tests: dataset/leakage checks (#1) + pipeline tests
 ```
+
+## Tests
+
+```bash
+pytest -q                          # 58 tests: dataset/leakage (#1), pipeline, Gradio helpers, ONNX vs PyTorch
+pytest -q --cov=ganaug             # with coverage
+pip install playwright && python -m pytest e2e   # starts app.py, clicks every tab in Google Chrome (desktop + 360 px)
+ruff check .                       # lint
+
+cd web
+npm run lint && npm test           # ESLint + 16 Vitest tests (noise, resizing, sprites, scoring, results, UI)
+npx playwright test                # builds for production, then clicks every tab in Google Chrome (desktop + 360 px):
+                                   # generate and classify must produce output, with no page errors or console errors
+```
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs all of these on every push and pull request: Python lint
+and tests with coverage, the web demo's lint, unit tests and production build, the web Playwright test, and the Gradio
+Playwright test with the released weights.
 
 ## Reproduce
 
@@ -142,14 +254,45 @@ floating-point results differ slightly across machines and library versions. To 
 retraining, unzip the report-run checkpoints into the repo root (`checkpoints/breastmnist/G_early.pt`, `G_final.pt`,
 `checkpoints/pneumoniamnist/...`), then run `ganaug.fid`, `ganaug.experiments` and `ganaug.report`.
 
-## Team
+## Deploying the web demo (Vercel)
+
+The web demo is a static Vite build; everything it needs (models, samples, figures) is committed under `web/`.
+Import the repository in Vercel with **Root Directory `web`**. [`web/vercel.json`](web/vercel.json) sets the framework
+(Vite), build command (`npm run build`), output (`dist`), long-lived caching for hashed assets and the models, and
+security headers. No environment variables are needed.
+
+## Roadmap
+
+- Higher-resolution MedMNIST+ (64×64 / 128×128) with a StyleGAN2-ADA or diffusion generator.
+- Filter synthetic images by classifier confidence before adding them.
+- More seeds on PneumoniaMNIST (3 so far, CPU budget) for tighter confidence intervals.
+
+## Team & Credits
+
+This is Arjun Kadam's copy of the team repository
+[Bhagwati23/GAN-medicalAugmentation](https://github.com/Bhagwati23/GAN-medicalAugmentation), with its full history.
+The research, code and report are the team's joint work:
 
 | Member | Work |
 |---|---|
-| Arjun Kadam | Augmentation pipeline (#5), integration, testing, CI and demo app (#8), report (#9) |
-| Bhagwati | DCGAN architecture (#3) and GAN training (#4); repository owner, team workflow, PR review and merges |
-| Maneesh Sakhwar | Dataset preparation, exploration notebook and leakage tests (#1), FID evaluation (#6) |
-| Anand Singh | CNN baseline (#2), result comparison (#7) |
+| Bhagwati ([@Bhagwati23](https://github.com/Bhagwati23)) | Repository owner; DCGAN architecture (#3) and GAN training (#4); team workflow, PR review and merges |
+| Maneesh Sakhwar ([@manish404debug](https://github.com/manish404debug)) | Dataset preparation, exploration notebook and leakage tests (#1); FID / KID evaluation (#6) |
+| Anand Singh ([@terminal-wizard](https://github.com/terminal-wizard)) | CNN baseline (#2); result comparison, figures and tables (#7) |
+| Arjun Kadam ([@arjunkadampatil](https://github.com/arjunkadampatil)) | Augmentation pipeline (#5); integration and testing, CI and the demo app (#8); report (#9) |
+
+**Added in this version (Arjun):**
+- A static web demo (`web/`, React + Vite + Tailwind) that runs the GAN and both classifiers in the browser with
+  ONNX Runtime Web: Generate, Spot the Fake with a score, side-by-side Classify with uploads, Results and a pipeline
+  diagram; light/dark mode, works on a 360 px phone, Lighthouse 98–100.
+- ONNX export of all eight demo models (opset 17, float32), tested against PyTorch within 1e-4.
+- Gradio app redesign for local use, with its helpers moved to `ganaug/demo.py` and unit-tested.
+- Demo classifiers and bundled demo assets (`ganaug/demo_build.py`), the weights as a GitHub release, and a Colab
+  notebook to retrain everything.
+- Playwright smoke tests in Chrome for both demos; CI with lint, tests, coverage, build and the browser tests; MIT license.
+
+## License
+
+[MIT](LICENSE) for the code. MedMNIST images (in `demo_assets/` and the figures) are CC BY 4.0, from Yang et al. (reference 3).
 
 ## References
 
