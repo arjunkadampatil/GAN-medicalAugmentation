@@ -245,3 +245,10 @@ checkpoints/
 # Tensorboard logs
 runs/
 logs/
+
+# Demo app
+.gradio/
+flagged/
+checkpoints.zip
+test-results/
+lighthouse*.json

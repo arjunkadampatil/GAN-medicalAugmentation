@@ -7,8 +7,7 @@ data leakage.
 """
 
 import numpy as np
-from typing import Dict, Tuple, Optional, Any
-import medmnist
+from typing import Dict, Tuple, Any
 from medmnist import INFO
 
 
@@ -317,7 +316,7 @@ def verify_split_separation(
 
     if train_size == 0 or val_size == 0 or test_size == 0:
         print(f"Error: Empty splits detected - train: {train_size}, val: {val_size}, test: {test_size}")
-        print(f"All splits must contain at least one sample.")
+        print("All splits must contain at least one sample.")
         return False
 
     # Detect pixel-level duplicate images using stable SHA-256 hashing
@@ -371,44 +370,44 @@ def verify_split_separation(
 
     # CRITICAL: Train-test pixel-level overlap is NEVER allowed
     if train_test_overlap > 0:
-        print(f"CRITICAL ERROR: Train-Test pixel-level overlap detected!")
+        print("CRITICAL ERROR: Train-Test pixel-level overlap detected!")
         print(f"  Overlapping images: {len(train_test_overlapping_hashes)} unique")
         print(f"  Overlapping samples: {train_test_overlap} total ({train_test_ratio*100:.2f}%)")
-        print(f"  This represents EXACT pixel-level duplicates between train and test.")
-        print(f"  Data leakage detected - investigation required.")
+        print("  This represents EXACT pixel-level duplicates between train and test.")
+        print("  Data leakage detected - investigation required.")
         return False
 
     # Val-test overlap is also problematic
     if val_test_overlap > 0:
-        print(f"ERROR: Val-Test pixel-level overlap detected!")
+        print("ERROR: Val-Test pixel-level overlap detected!")
         print(f"  Overlapping images: {len(val_test_overlapping_hashes)} unique")
         print(f"  Overlapping samples: {val_test_overlap} total ({val_test_ratio*100:.2f}%)")
-        print(f"  This represents EXACT pixel-level duplicates between val and test.")
-        print(f"  Data leakage detected - investigation required.")
+        print("  This represents EXACT pixel-level duplicates between val and test.")
+        print("  Data leakage detected - investigation required.")
         return False
 
     # Train-val overlap: check against threshold
     if train_val_overlap > 0:
         if allow_pixel_duplicates and train_val_ratio <= max_pixel_duplicate_ratio:
-            print(f"Info: Train-Val pixel-level duplicates detected but within tolerance:")
+            print("Info: Train-Val pixel-level duplicates detected but within tolerance:")
             print(f"  Overlapping unique images: {len(train_val_overlapping_hashes)}")
             print(f"  Overlapping sample count: {train_val_overlap} ({train_val_ratio*100:.2f}%)")
             print(f"  Tolerance threshold: {max_pixel_duplicate_ratio*100:.1f}%")
-            print(f"")
-            print(f"  IMPORTANT: These are EXACT pixel-level duplicates.")
-            print(f"  Without sample/patient IDs, we CANNOT determine if these represent:")
-            print(f"    - Same patient samples in both splits (true data leakage)")
-            print(f"    - Different patients with identical images (coincidental duplicates)")
-            print(f"    - Blank/uniform images or preprocessing artifacts")
-            print(f"")
-            print(f"  This function detects pixel-level duplicates only.")
-            print(f"  Passing this check does NOT prove patient-level separation.")
-            print(f"")
-            print(f"  RECOMMENDATION: Use TRAIN SET ONLY for GAN training to avoid any")
-            print(f"  potential sample-level or patient-level leakage.")
+            print("")
+            print("  IMPORTANT: These are EXACT pixel-level duplicates.")
+            print("  Without sample/patient IDs, we CANNOT determine if these represent:")
+            print("    - Same patient samples in both splits (true data leakage)")
+            print("    - Different patients with identical images (coincidental duplicates)")
+            print("    - Blank/uniform images or preprocessing artifacts")
+            print("")
+            print("  This function detects pixel-level duplicates only.")
+            print("  Passing this check does NOT prove patient-level separation.")
+            print("")
+            print("  RECOMMENDATION: Use TRAIN SET ONLY for GAN training to avoid any")
+            print("  potential sample-level or patient-level leakage.")
             return True  # Pass with detailed warning
         else:
-            print(f"Warning: Train-Val pixel-level overlap exceeds threshold!")
+            print("Warning: Train-Val pixel-level overlap exceeds threshold!")
             print(f"  Overlapping unique images: {len(train_val_overlapping_hashes)}")
             print(f"  Overlapping sample count: {train_val_overlap} ({train_val_ratio*100:.2f}%)")
             print(f"  Tolerance threshold: {max_pixel_duplicate_ratio*100:.1f}%")

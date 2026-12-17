@@ -200,7 +200,7 @@ class TestDataLeakagePrevention:
         data = load_full_dataset('pneumoniamnist', download=True)
 
         is_separated = verify_split_separation(data, allow_pixel_duplicates=True)
-        assert is_separated == True
+        assert is_separated
 
     def test_splits_are_non_empty(self):
         """Test that train, val, and test splits are non-empty."""
@@ -282,7 +282,7 @@ class TestReproducibility:
         result = demonstrate_reproducibility('breastmnist', seed=42, n_samples=3)
 
         assert 'identical' in result
-        assert result['identical'] == True
+        assert result['identical']
         assert 'indices1' in result
         assert 'indices2' in result
         assert np.array_equal(result['indices1'], result['indices2'])
@@ -292,7 +292,7 @@ class TestReproducibility:
         result = demonstrate_reproducibility('pneumoniamnist', seed=123, n_samples=5)
 
         assert 'identical' in result
-        assert result['identical'] == True
+        assert result['identical']
 
 
 class TestImageProperties:
@@ -373,11 +373,11 @@ class TestSplitSeparationImproved:
         # Should pass with allow_pixel_duplicates=True (2/10 = 20% but we can increase threshold)
         result = verify_split_separation(data, allow_pixel_duplicates=True, max_pixel_duplicate_ratio=0.25)
         # With 20% overlap, this should pass if threshold is 25%
-        assert result == True
+        assert result
 
         # Should fail with strict mode
         result_strict = verify_split_separation(data, allow_pixel_duplicates=False)
-        assert result_strict == False
+        assert not result_strict
 
     def test_multiple_copies_same_image(self):
         """Test that multiple copies of the same image are counted correctly."""
@@ -411,7 +411,7 @@ class TestSplitSeparationImproved:
         # Should detect min(3,2) = 2 overlapping samples
         # With large enough threshold, should pass
         result = verify_split_separation(data, allow_pixel_duplicates=True, max_pixel_duplicate_ratio=0.25)
-        assert result == True  # 2/10 = 20% < 25%
+        assert result  # 2/10 = 20% < 25%
 
     def test_different_images_no_overlap(self):
         """Test that completely different images pass validation."""
@@ -436,7 +436,7 @@ class TestSplitSeparationImproved:
 
         # Should pass even with strict mode
         result = verify_split_separation(data, allow_pixel_duplicates=False)
-        assert result == True
+        assert result
 
     def test_train_test_overlap_rejected(self):
         """Test that ANY train-test overlap is rejected (zero tolerance)."""
@@ -466,10 +466,10 @@ class TestSplitSeparationImproved:
 
         # Should ALWAYS fail, regardless of tolerance settings
         result_permissive = verify_split_separation(data, allow_pixel_duplicates=True, max_pixel_duplicate_ratio=1.0)
-        assert result_permissive == False
+        assert not result_permissive
 
         result_strict = verify_split_separation(data, allow_pixel_duplicates=False)
-        assert result_strict == False
+        assert not result_strict
 
     def test_configurable_tolerance(self):
         """Test that train-val tolerance is configurable."""
@@ -501,15 +501,15 @@ class TestSplitSeparationImproved:
 
         # Should fail with 5% threshold
         result_low = verify_split_separation(data, allow_pixel_duplicates=True, max_pixel_duplicate_ratio=0.05)
-        assert result_low == False
+        assert not result_low
 
         # Should pass with 15% threshold
         result_high = verify_split_separation(data, allow_pixel_duplicates=True, max_pixel_duplicate_ratio=0.15)
-        assert result_high == True
+        assert result_high
 
         # Should fail with strict mode
         result_strict = verify_split_separation(data, allow_pixel_duplicates=False)
-        assert result_strict == False
+        assert not result_strict
 
     def test_sha256_hash_stability(self):
         """Test that SHA-256 hashing produces stable results."""
