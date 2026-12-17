@@ -95,7 +95,7 @@ def main():
             "figures": figures, **results(ds),
         }
     (WEB / "src" / "data").mkdir(parents=True, exist_ok=True)
-    (WEB / "src" / "data" / "demo.json").write_text(json.dumps(manifest, indent=1) + "\n")
+    (WEB / "src" / "data" / "demo.json").write_text(json.dumps(manifest, indent=1) + "\n", newline="\n")
 
 
 if __name__ == "__main__":
