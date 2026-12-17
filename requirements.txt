@@ -1,5 +1,5 @@
 # Core data science libraries
-numpy>=1.24.0,<2.0.0
+numpy>=1.24.0
 pandas>=2.0.0
 matplotlib>=3.7.0
 seaborn>=0.12.0
@@ -12,8 +12,8 @@ medmnist>=2.2.0
 # PyTorch (CPU-only version for Windows compatibility)
 # Tested on Python 3.12.10, Windows 10/11
 # For GPU support, see: https://pytorch.org/get-started/locally/
-torch>=2.0.0,<2.6.0
-torchvision>=0.15.0,<0.21.0
+torch>=2.5.0,<2.16.0       # <2.16: ONNX export uses the TorchScript exporter (opset 17)
+torchvision>=0.20.0
 
 # Jupyter environment
 jupyter>=1.0.0
@@ -31,11 +31,16 @@ tqdm>=4.66.0
 torch-fidelity>=0.3.0     # FID and KID of generated images
 scipy>=1.11.0             # Welch t-test between settings
 tabulate>=0.9.0           # Markdown results tables
-gradio>=4.0.0             # demo web app (app.py)
+gradio>=6.0.0             # local demo app (app.py)
+onnx>=1.17.0              # ONNX export for the web demo (ganaug/export_web.py)
+onnxruntime>=1.20.0       # checks the ONNX exports against PyTorch (tests/test_onnx.py)
+ruff>=0.8.0               # lint
 
-# TESTED ENVIRONMENT (Python 3.12.10 on Windows):
-# numpy==1.26.4
-# torch==2.5.1
-# torchvision==0.20.1
-# medmnist==2.2.3
+# TESTED ENVIRONMENT (Python 3.12.5 on Windows, CPU):
+# numpy==2.5.4
+# torch==2.15.0+cpu
+# torchvision==0.29.2+cpu
+# medmnist==3.0.2
+# gradio==6.32.0
+# onnx==1.23.2, onnxruntime==1.32.0
 # pytest==9.2.0
