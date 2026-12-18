@@ -38,6 +38,8 @@ def server():
 
 def open_tab(page, name):  # on narrow screens Gradio moves tabs that do not fit into a "More tabs" menu
     tab = page.get_by_role("tab", name=name)
+    more = page.get_by_role("button", name="More tabs")
+    expect(tab.or_(more).first).to_be_visible()  # wait until Gradio has laid out the tab bar
     if tab.count():
         tab.click()
     else:
